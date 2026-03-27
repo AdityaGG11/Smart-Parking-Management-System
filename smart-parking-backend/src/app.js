@@ -17,4 +17,9 @@ app.get('/', (req, res) => {
   res.send('Smart Parking API running');
 });
 
+// Slot Route
+const slotRoutes = require('./routes/slotRoutes');
+
+app.use('/api/slots', slotRoutes);
+
 module.exports = app;

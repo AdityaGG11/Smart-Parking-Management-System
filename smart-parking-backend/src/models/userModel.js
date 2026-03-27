@@ -16,7 +16,7 @@ const createUser = async (name, email, password) => {
   return result;
 };
 
-// GET USER BY EMAIL (FIX FOR YOUR ERROR)
+// GET USER BY EMAIL
 const getUserByEmail = async (email) => {
   const [rows] = await pool.query(
     'SELECT * FROM User WHERE email = ?',

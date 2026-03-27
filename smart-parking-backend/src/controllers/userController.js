@@ -51,7 +51,6 @@ const registerUser = async (req, res) => {
   } catch (error) {
     console.error(error);
 
-    // Handle DB unique constraint (extra safety)
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(400).json({ message: "Email already registered" });
     }
@@ -60,7 +59,50 @@ const registerUser = async (req, res) => {
   }
 };
 
+// LOGIN API
+const loginUser = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // 1. Validation
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+
+    // 2. Check user existence
+    const user = await userModel.getUserByEmail(email);
+
+    if (user.length === 0) {
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    const existingUser = user[0];
+
+    // 3. Compare password
+    const isMatch = await bcrypt.compare(password, existingUser.password);
+
+    if (!isMatch) {
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    // 4. Success response
+    res.status(200).json({
+      message: "Login successful",
+      user: {
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email
+      }
+    });
+
+  } catch (error) {
+    console.error("Login Error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 module.exports = {
   testUser,
   registerUser,
+  loginUser,
 };
