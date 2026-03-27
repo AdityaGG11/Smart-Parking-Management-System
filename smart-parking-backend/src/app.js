@@ -19,7 +19,10 @@ app.get('/', (req, res) => {
 
 // Slot Route
 const slotRoutes = require('./routes/slotRoutes');
-
 app.use('/api/slots', slotRoutes);
+
+// Reservation Route
+const reservationRoutes = require("./routes/reservationRoutes");
+app.use("/api/reservations", reservationRoutes);
 
 module.exports = app;
