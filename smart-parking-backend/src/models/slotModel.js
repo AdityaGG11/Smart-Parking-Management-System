@@ -6,15 +6,25 @@ const getAllSlots = async () => {
     return rows;
 };
 
-// Get available slots
-const getAvailableSlots = async () => {
-    const [rows] = await db.query(
-        "SELECT * FROM ParkingSlot WHERE status = 'available'"
+// Get slot by ID (needed for locking later)
+const getSlotById = async (connection, slot_id) => {
+    const [rows] = await connection.query(
+        'SELECT * FROM ParkingSlot WHERE id = ? FOR UPDATE',
+        [slot_id]
     );
     return rows;
 };
 
+// Update slot status
+const updateSlotStatus = async (connection, slot_id, status) => {
+    await connection.query(
+        'UPDATE ParkingSlot SET status = ? WHERE id = ?',
+        [status, slot_id]
+    );
+};
+
 module.exports = {
     getAllSlots,
-    getAvailableSlots
+    getSlotById,
+    updateSlotStatus
 };

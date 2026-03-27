@@ -4,7 +4,6 @@ const db = require("../config/db");
 exports.createReservation = async (req, res) => {
   const { user_id, slot_id } = req.body;
 
-  // ✅ Basic validation
   if (!user_id || !slot_id) {
     return res.status(400).json({ message: "user_id and slot_id are required" });
   }
@@ -14,7 +13,7 @@ exports.createReservation = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // 1. Lock slot
+    // Lock slot
     const [slotRows] = await connection.query(
       "SELECT * FROM ParkingSlot WHERE id = ? FOR UPDATE",
       [slot_id]
@@ -27,19 +26,18 @@ exports.createReservation = async (req, res) => {
 
     const slot = slotRows[0];
 
-    // 2. Check availability
     if (slot.status === "occupied") {
       await connection.rollback();
       return res.status(400).json({ message: "Slot already booked" });
     }
 
-    // 3. Insert reservation
+    // Create reservation
     const [reservationResult] = await connection.query(
       "INSERT INTO Reservation (user_id, slot_id) VALUES (?, ?)",
       [user_id, slot_id]
     );
 
-    // 4. Update slot
+    // Update slot
     await connection.query(
       "UPDATE ParkingSlot SET status = 'occupied' WHERE id = ?",
       [slot_id]
@@ -74,7 +72,7 @@ exports.cancelReservation = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // 1. Lock reservation
+    // Lock reservation
     const [rows] = await connection.query(
       "SELECT * FROM Reservation WHERE id = ? FOR UPDATE",
       [reservation_id]
@@ -87,23 +85,24 @@ exports.cancelReservation = async (req, res) => {
 
     const reservation = rows[0];
 
-    // 2. Delete reservation
+    // 🔒 Lock slot ALSO (CRITICAL FIX)
+    const [slotRows] = await connection.query(
+      "SELECT * FROM ParkingSlot WHERE id = ? FOR UPDATE",
+      [reservation.slot_id]
+    );
+
+    if (slotRows.length === 0) {
+      await connection.rollback();
+      return res.status(500).json({ message: "Slot inconsistency detected" });
+    }
+
+    // Delete reservation
     await connection.query(
       "DELETE FROM Reservation WHERE id = ?",
       [reservation_id]
     );
 
-    // 3. Update slot safely
-    const [slotCheck] = await connection.query(
-      "SELECT * FROM ParkingSlot WHERE id = ?",
-      [reservation.slot_id]
-    );
-
-    if (slotCheck.length === 0) {
-      await connection.rollback();
-      return res.status(500).json({ message: "Slot inconsistency detected" });
-    }
-
+    // Update slot
     await connection.query(
       "UPDATE ParkingSlot SET status = 'available' WHERE id = ?",
       [reservation.slot_id]

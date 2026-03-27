@@ -10,19 +10,16 @@ app.use(express.json());
 
 // Routes
 const userRoutes = require('./routes/userRoutes');
+const reservationRoutes = require("./routes/reservationRoutes");
+const slotRoutes = require('./routes/slotRoutes');
+
 app.use('/api/users', userRoutes);
+app.use("/api/reservations", reservationRoutes);
+app.use('/api/slots', slotRoutes);
 
 // Test route
 app.get('/', (req, res) => {
   res.send('Smart Parking API running');
 });
-
-// Slot Route
-const slotRoutes = require('./routes/slotRoutes');
-app.use('/api/slots', slotRoutes);
-
-// Reservation Route
-const reservationRoutes = require("./routes/reservationRoutes");
-app.use("/api/reservations", reservationRoutes);
 
 module.exports = app;

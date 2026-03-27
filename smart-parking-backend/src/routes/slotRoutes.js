@@ -1,9 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const slotController = require('../controllers/slotController');
 
-// Routes
-router.get('/', slotController.getAllSlots);
-router.get('/available', slotController.getAvailableSlots);
+const {
+    getAllSlots,
+    toggleSlotStatus
+} = require('../controllers/slotController');
+
+router.get('/', getAllSlots);
+router.patch('/:slot_id/toggle', toggleSlotStatus);
 
 module.exports = router;

@@ -1,58 +1,79 @@
+const db = require('../config/db');
 const slotModel = require('../models/slotModel');
 
-// Utility: simulate availability
-const randomizeStatus = (slots) => {
-    return slots.map(slot => ({
-        ...slot,
-        status: Math.random() > 0.5 ? 'available' : 'occupied'
-    }));
-};
-
-// GET all slots (with simulated status)
+// ================= GET ALL SLOTS =================
 const getAllSlots = async (req, res) => {
     try {
         const slots = await slotModel.getAllSlots();
 
-        const simulatedSlots = randomizeStatus(slots);
-
         res.status(200).json({
             success: true,
-            data: simulatedSlots
+            slots
         });
 
     } catch (error) {
+        console.error('Error fetching slots:', error);
         res.status(500).json({
             success: false,
-            message: error.message
+            message: 'Internal server error'
         });
     }
 };
 
-// GET available slots (based on simulated data)
-const getAvailableSlots = async (req, res) => {
+// ================= SAFE TOGGLE =================
+const toggleSlotStatus = async (req, res) => {
+    const { slot_id } = req.params;
+
+    const connection = await db.getConnection();
+
     try {
-        const slots = await slotModel.getAllSlots();
+        await connection.beginTransaction();
 
-        const simulatedSlots = randomizeStatus(slots);
+        // Lock slot using model
+        const slotRows = await slotModel.getSlotById(connection, slot_id);
 
-        const availableSlots = simulatedSlots.filter(
-            slot => slot.status === 'available'
-        );
+        if (slotRows.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({
+                success: false,
+                message: 'Slot not found'
+            });
+        }
+
+        const slot = slotRows[0];
+
+        // 🚫 Prevent breaking reservation logic
+        if (slot.status === 'occupied') {
+            await connection.rollback();
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot toggle an occupied slot (active reservation exists)'
+            });
+        }
+
+        // Only allow manual marking → occupied (simulation)
+        await slotModel.updateSlotStatus(connection, slot_id, 'occupied');
+
+        await connection.commit();
 
         res.status(200).json({
             success: true,
-            data: availableSlots
+            message: 'Slot marked as occupied'
         });
 
     } catch (error) {
+        await connection.rollback();
+        console.error(error);
         res.status(500).json({
             success: false,
-            message: error.message
+            message: 'Internal server error'
         });
+    } finally {
+        connection.release();
     }
 };
 
 module.exports = {
     getAllSlots,
-    getAvailableSlots
+    toggleSlotStatus
 };
