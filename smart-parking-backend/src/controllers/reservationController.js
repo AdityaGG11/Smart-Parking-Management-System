@@ -85,7 +85,18 @@ exports.cancelReservation = async (req, res) => {
 
     const reservation = rows[0];
 
-    // 🔒 Lock slot ALSO (CRITICAL FIX)
+    // Lock & check payment
+    const [payment] = await connection.query(
+      "SELECT * FROM Payment WHERE reservation_id = ? AND status = 'paid' FOR UPDATE",
+      [reservation_id]
+    );
+
+    if (payment.length > 0) {
+      await connection.rollback();
+      return res.status(400).json({ message: "Cannot cancel a paid reservation" });
+    }
+
+    // Lock slot
     const [slotRows] = await connection.query(
       "SELECT * FROM ParkingSlot WHERE id = ? FOR UPDATE",
       [reservation.slot_id]
@@ -125,9 +136,18 @@ exports.cancelReservation = async (req, res) => {
 exports.getAllReservations = async (req, res) => {
   try {
     const [rows] = await db.query(`
-      SELECT r.id, r.user_id, r.slot_id, p.status
+      SELECT 
+        r.id AS reservation_id,
+        r.user_id,
+        r.slot_id,
+        ps.status AS slot_status,
+        p.status AS payment_status,
+        p.amount,
+        p.transaction_id,
+        p.created_at
       FROM Reservation r
-      JOIN ParkingSlot p ON r.slot_id = p.id
+      JOIN ParkingSlot ps ON r.slot_id = ps.id
+      LEFT JOIN Payment p ON r.id = p.reservation_id
     `);
 
     res.json(rows);
