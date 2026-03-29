@@ -1,38 +1,50 @@
+import { useNavigate } from "react-router-dom";
 import API from "../api/axios";
 
-export default function SlotCard({ slot }) {
+const SlotCard = ({ slot }) => {
+  const navigate = useNavigate();
+
   const handleReserve = async () => {
     try {
-      await API.post("/reservations/reserve", {
-        user_id: 1, // TEMP HARDCODED (we fix later)
-        slot_id: slot.id,
+      const user = JSON.parse(localStorage.getItem("user"));
+
+      if (!user || !user.id) {
+        alert("User not logged in");
+        return;
+      }
+
+      const res = await API.post("/reservations/reserve", {
+        user_id: user.id,
+        slot_id: slot.id
       });
 
-      alert("Slot reserved");
-      window.location.reload(); // simple refresh
+      const reservation_id = res.data.reservation_id;
+
+      if (!reservation_id) {
+        console.error("Unexpected response:", res.data);
+        throw new Error("Reservation ID not received");
+      }
+
+      navigate("/payment", {
+        state: { reservation_id }
+      });
+
     } catch (err) {
-      console.error(err.response?.data || err.message);
+      console.error("ERROR:", err.response?.data || err.message);
       alert(err.response?.data?.message || "Reservation failed");
     }
   };
 
   return (
-    <div
-      style={{
-        border: "2px solid black",
-        padding: "15px",
-        width: "140px",
-        textAlign: "center",
-        backgroundColor:
-          slot.status === "available" ? "#90ee90" : "#ff7f7f",
-      }}
-    >
-      <h3>Slot {slot.id}</h3>
-      <p>{slot.status}</p>
+    <div>
+      <p>Slot #{slot.id}</p>
+      <p>Status: {slot.status}</p>
 
-      {slot.status === "available" && (
-        <button onClick={handleReserve}>Reserve</button>
-      )}
+      <button onClick={handleReserve}>
+        Reserve
+      </button>
     </div>
   );
-}
+};
+
+export default SlotCard;

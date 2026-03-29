@@ -137,7 +137,7 @@ exports.getAllReservations = async (req, res) => {
   try {
     const [rows] = await db.query(`
       SELECT 
-        r.id AS reservation_id,
+        r.id, -- ✅ FIX: return as 'id'
         r.user_id,
         r.slot_id,
         ps.status AS slot_status,

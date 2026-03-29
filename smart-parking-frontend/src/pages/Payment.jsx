@@ -1,61 +1,63 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import API from "../api/axios";
 import { useState } from "react";
-import axios from "../api/axios";
 
 const Payment = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { reservation_id } = location.state || {};
+  const reservation_id = location.state?.reservation_id;
 
-  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // ⚠️ MUST match backend fixed amount
-  const amount = 100; 
+  if (!reservation_id) {
+    return (
+      <div>
+        <p>Invalid Access</p>
+        <button onClick={() => navigate("/dashboard")}>
+          Go to Dashboard
+        </button>
+      </div>
+    );
+  }
 
   const handlePayment = async () => {
-    if (!reservation_id) {
-      setMessage("Invalid reservation");
-      return;
-    }
-
     try {
       setLoading(true);
-      setMessage("");
 
-      const res = await axios.post("/api/pay", {
+      await API.post("/pay", {
         reservation_id,
-        amount,
+        amount: 100
       });
 
-      setMessage("Payment successful!");
+      setMessage("Payment Successful!");
 
-      // Optional: redirect after success
+      // ✅ FIX: Redirect after success
       setTimeout(() => {
-        navigate("/dashboard");
-      }, 1500);
+        navigate("/my-reservations");
+      }, 1000);
 
     } catch (err) {
       console.error(err);
-      setMessage("Payment failed");
+      setMessage(err.response?.data?.message || "Payment Failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: "20px" }}>
+    <div>
       <h2>Payment Page</h2>
 
-      <p><strong>Reservation ID:</strong> {reservation_id}</p>
-      <p><strong>Amount:</strong> ₹{amount}</p>
+      <p>Reservation ID: {reservation_id}</p>
+      <p>Amount: ₹100</p>
 
       <button onClick={handlePayment} disabled={loading}>
         {loading ? "Processing..." : "Pay Now"}
       </button>
 
-      {message && <p>{message}</p>}
+      <p>{message}</p>
     </div>
   );
 };
