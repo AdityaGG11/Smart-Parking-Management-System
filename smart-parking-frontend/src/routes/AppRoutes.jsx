@@ -6,17 +6,50 @@ import Dashboard from "../pages/Dashboard";
 import Reservation from "../pages/Reservation";
 import Payment from "../pages/Payment";
 import MyReservations from "../pages/MyReservations";
+import Navbar from "../components/Navbar";
+
+const Layout = ({ children }) => (
+  <>
+    <Navbar />
+    <div style={{ padding: "20px" }}>{children}</div>
+  </>
+);
 
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public */}
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/reservation" element={<Reservation />} />
-        <Route path="/payment" element={<Payment />} />
-        <Route path="/my-reservations" element={<MyReservations />} />
+
+        {/* Protected */}
+        <Route
+          path="/dashboard"
+          element={
+            <Layout>
+              <Dashboard />
+            </Layout>
+          }
+        />
+
+        <Route
+          path="/payment"
+          element={
+            <Layout>
+              <Payment />
+            </Layout>
+          }
+        />
+
+        <Route
+          path="/my-reservations"
+          element={
+            <Layout>
+              <MyReservations />
+            </Layout>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

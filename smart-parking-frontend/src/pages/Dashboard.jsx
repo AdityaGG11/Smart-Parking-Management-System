@@ -1,17 +1,16 @@
 import { useEffect, useState } from "react";
 import API from "../api/axios";
 import SlotCard from "../components/SlotCard";
+import ReservationModal from "../components/ReservationModal";
 
 export default function Dashboard() {
   const [slots, setSlots] = useState([]);
+  const [selectedSlot, setSelectedSlot] = useState(null);
 
   const fetchSlots = async () => {
     try {
       const res = await API.get("/slots");
 
-      console.log("SLOTS RESPONSE:", res.data);
-
-      // handle multiple possible formats safely
       const slotData =
         Array.isArray(res.data)
           ? res.data
@@ -27,19 +26,48 @@ export default function Dashboard() {
     fetchSlots();
   }, []);
 
+  // ✅ Open modal
+  const handleSlotClick = (slot) => {
+    if (slot.status === "occupied") return;
+
+    setSelectedSlot(slot);
+  };
+
+  // ✅ Close modal
+  const closeModal = () => {
+    setSelectedSlot(null);
+  };
+
   return (
     <div>
-      <h2>Parking Slots</h2>
+      <h2 style={{ marginBottom: "20px" }}>Available Parking Slots</h2>
 
-      {slots.length === 0 ? (
-        <p>No slots available</p>
-      ) : (
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          {slots.map((slot) => (
-            <SlotCard key={slot.id} slot={slot} />
-          ))}
-        </div>
-      )}
+      <div style={styles.grid}>
+        {slots.map((slot) => (
+          <SlotCard
+            key={slot.id}
+            slot={slot}
+            onClick={handleSlotClick}
+          />
+        ))}
+      </div>
+
+      {/* ✅ Modal */}
+      {selectedSlot && (
+  <ReservationModal
+    slot={selectedSlot}
+    onClose={closeModal}
+    refreshSlots={fetchSlots}
+  />
+)}
     </div>
   );
 }
+
+const styles = {
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+    gap: "15px",
+  },
+};

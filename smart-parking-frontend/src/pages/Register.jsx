@@ -1,6 +1,7 @@
 import { useState } from "react";
 import API from "../api/axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import AuthLayout from "../components/AuthLayout";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -26,26 +27,63 @@ export default function Register() {
   };
 
   return (
-    <div>
-      <h2>Register</h2>
-
+    <AuthLayout
+      title="Register"
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/" style={styles.link}>
+            Login here
+          </Link>
+        </>
+      }
+    >
       <input
+        style={styles.input}
         placeholder="Name"
         onChange={(e) => setName(e.target.value)}
       />
 
       <input
+        style={styles.input}
         placeholder="Email"
         onChange={(e) => setEmail(e.target.value)}
       />
 
       <input
+        style={styles.input}
         type="password"
         placeholder="Password"
         onChange={(e) => setPassword(e.target.value)}
       />
 
-      <button onClick={handleRegister}>Register</button>
-    </div>
+      <button style={styles.button} onClick={handleRegister}>
+        Register
+      </button>
+    </AuthLayout>
   );
 }
+
+const styles = {
+  input: {
+    width: "100%",
+    padding: "10px",
+    marginBottom: "10px",
+    borderRadius: "5px",
+    border: "1px solid #ccc",
+  },
+  button: {
+    width: "100%",
+    padding: "10px",
+    backgroundColor: "#28a745",
+    color: "#fff",
+    border: "none",
+    borderRadius: "5px",
+    cursor: "pointer",
+  },
+  link: {
+    color: "#007bff",
+    textDecoration: "none",
+    fontWeight: "bold",
+  },
+};

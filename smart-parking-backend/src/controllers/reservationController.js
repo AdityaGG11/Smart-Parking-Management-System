@@ -2,10 +2,10 @@ const db = require("../config/db");
 
 // ================= CREATE RESERVATION =================
 exports.createReservation = async (req, res) => {
-  const { user_id, slot_id } = req.body;
+  const { user_id, slot_id, vehicle_type } = req.body;
 
-  if (!user_id || !slot_id) {
-    return res.status(400).json({ message: "user_id and slot_id are required" });
+  if (!user_id || !slot_id || !vehicle_type) {
+    return res.status(400).json({ message: "user_id, slot_id and vehicle_type are required" });
   }
 
   const connection = await db.getConnection();
@@ -33,8 +33,8 @@ exports.createReservation = async (req, res) => {
 
     // Create reservation
     const [reservationResult] = await connection.query(
-      "INSERT INTO Reservation (user_id, slot_id) VALUES (?, ?)",
-      [user_id, slot_id]
+      "INSERT INTO Reservation (user_id, slot_id, vehicle_type) VALUES (?, ?, ?)",
+      [user_id, slot_id, vehicle_type]
     );
 
     // Update slot
@@ -85,7 +85,7 @@ exports.cancelReservation = async (req, res) => {
 
     const reservation = rows[0];
 
-    // Lock & check payment
+    // Check if paid
     const [payment] = await connection.query(
       "SELECT * FROM Payment WHERE reservation_id = ? AND status = 'paid' FOR UPDATE",
       [reservation_id]
@@ -94,17 +94,6 @@ exports.cancelReservation = async (req, res) => {
     if (payment.length > 0) {
       await connection.rollback();
       return res.status(400).json({ message: "Cannot cancel a paid reservation" });
-    }
-
-    // Lock slot
-    const [slotRows] = await connection.query(
-      "SELECT * FROM ParkingSlot WHERE id = ? FOR UPDATE",
-      [reservation.slot_id]
-    );
-
-    if (slotRows.length === 0) {
-      await connection.rollback();
-      return res.status(500).json({ message: "Slot inconsistency detected" });
     }
 
     // Delete reservation
@@ -137,9 +126,10 @@ exports.getAllReservations = async (req, res) => {
   try {
     const [rows] = await db.query(`
       SELECT 
-        r.id, -- ✅ FIX: return as 'id'
+        r.id,
         r.user_id,
         r.slot_id,
+        r.vehicle_type,
         ps.status AS slot_status,
         p.status AS payment_status,
         p.amount,

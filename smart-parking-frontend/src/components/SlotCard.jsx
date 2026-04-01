@@ -1,50 +1,45 @@
-import { useNavigate } from "react-router-dom";
-import API from "../api/axios";
-
-const SlotCard = ({ slot }) => {
-  const navigate = useNavigate();
-
-  const handleReserve = async () => {
-    try {
-      const user = JSON.parse(localStorage.getItem("user"));
-
-      if (!user || !user.id) {
-        alert("User not logged in");
-        return;
-      }
-
-      const res = await API.post("/reservations/reserve", {
-        user_id: user.id,
-        slot_id: slot.id
-      });
-
-      const reservation_id = res.data.reservation_id;
-
-      if (!reservation_id) {
-        console.error("Unexpected response:", res.data);
-        throw new Error("Reservation ID not received");
-      }
-
-      navigate("/payment", {
-        state: { reservation_id }
-      });
-
-    } catch (err) {
-      console.error("ERROR:", err.response?.data || err.message);
-      alert(err.response?.data?.message || "Reservation failed");
-    }
-  };
+const SlotCard = ({ slot, onClick }) => {
+  const isOccupied = slot.status === "occupied";
 
   return (
-    <div>
-      <p>Slot #{slot.id}</p>
-      <p>Status: {slot.status}</p>
-
-      <button onClick={handleReserve}>
-        Reserve
-      </button>
+    <div
+      onClick={() => !isOccupied && onClick(slot)}
+      style={{
+        ...styles.card,
+        backgroundColor: isOccupied ? "#ccc" : "#4CAF50",
+        cursor: isOccupied ? "not-allowed" : "pointer",
+        opacity: isOccupied ? 0.6 : 1,
+      }}
+    >
+      <p style={styles.slotId}>#{slot.id}</p>
+      <p style={styles.status}>
+        {isOccupied ? "Occupied" : "Available"}
+      </p>
     </div>
   );
+};
+
+const styles = {
+  card: {
+    height: "100px",
+    borderRadius: "8px",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    alignItems: "center",
+    color: "#fff",
+    fontWeight: "bold",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.2)",
+    transition: "transform 0.2s",
+  },
+  slotId: {
+    fontSize: "18px",
+    margin: 0,
+  },
+  status: {
+    fontSize: "12px",
+    marginTop: "5px",
+  },
 };
 
 export default SlotCard;
