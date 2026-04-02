@@ -1,3 +1,4 @@
+// ReservationModal.jsx
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import API from "../api/axios";
@@ -11,14 +12,7 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
   const [startDate, setStartDate] = useState(selectedDate || "");
   const [loading, setLoading] = useState(false);
   const [paymentReservationId, setPaymentReservationId] = useState(null);
-  const [paymentAmount, setPaymentAmount] = useState(0);
   const [toast, setToast] = useState(null);
-
-  const PRICE_MAP = {
-    two_wheeler: 50,
-    four_wheeler: 100,
-    heavy: 150,
-  };
 
   // ✅ LOCK BACKGROUND SCROLL
   useEffect(() => {
@@ -61,8 +55,7 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
       refreshSlots();
 
       if (payNow) {
-        const amount = PRICE_MAP[vehicleType] * Number(days);
-        setPaymentAmount(amount);
+        // ✅ Backend will determine amount — do NOT calculate here
         setPaymentReservationId(reservation_id);
       } else {
         setToast({
@@ -146,7 +139,6 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
       {paymentReservationId && (
         <PaymentModal
           reservation_id={paymentReservationId}
-          amount={paymentAmount}
           onClose={() => setPaymentReservationId(null)}
           onSuccess={() => {
             refreshSlots();
@@ -166,7 +158,7 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
     </>
   );
 
-  // ✅ CRITICAL FIX: PORTAL
+  // ✅ PORTAL RENDER
   return createPortal(modalContent, document.body);
 };
 

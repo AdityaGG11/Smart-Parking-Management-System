@@ -1,99 +1,119 @@
-/* Overlay */
+/* OVERLAY */
 .reservation-overlay {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
 
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
 
   display: flex;
   justify-content: center;
   align-items: center;
-
   z-index: 9999;
 }
 
-/* Card */
+/* CARD */
 .reservation-card {
-  background: #fff;
-  padding: 24px;
+  background: #ffffff;
+  padding: 28px;
+  width: 380px;
+  max-width: 90%;
 
-  /* 🔥 FIX: REMOVE % WIDTH */
-  width: 400px;
-  max-width: 90vw;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
 
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-
-  animation: scaleIn 0.2s ease-in-out;
-
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  animation: scaleIn 0.25s ease;
 }
 
-/* Title */
+/* CLOSE BUTTON */
+.reservation-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.reservation-close:hover {
+  color: #1e293b;
+}
+
+/* TITLE */
 .reservation-title {
   font-size: 20px;
   font-weight: 600;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+  color: #1e293b;
 }
 
-/* Inputs */
+/* INPUTS */
 .reservation-input {
   width: 100%;
-  padding: 10px;
+  padding: 12px;
   margin-bottom: 12px;
 
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  box-sizing: border-box;
-}
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
 
-/* Buttons */
-.reservation-btn {
-  width: 100%;
-  padding: 10px;
-
-  border-radius: 8px;
-  border: none;
-  margin-top: 8px;
-
-  cursor: pointer;
-  font-weight: 500;
-
+  font-size: 14px;
+  background: #f8fafc;
   transition: all 0.2s ease;
 }
 
+.reservation-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #ffffff;
+}
+
+/* BUTTONS */
+.reservation-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  margin-top: 10px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+/* PRIMARY */
 .reservation-btn-primary {
-  background-color: #2563eb;
+  background: #2563eb;
   color: #fff;
 }
 
 .reservation-btn-primary:hover {
-  background-color: #1e40af;
+  background: #1d4ed8;
+  transform: translateY(-1px);
 }
 
+/* SECONDARY */
 .reservation-btn-secondary {
-  background-color: #e5e7eb;
+  background: #e2e8f0;
+  color: #1e293b;
 }
 
 .reservation-btn-secondary:hover {
-  background-color: #d1d5db;
+  background: #cbd5e1;
 }
 
-/* Close */
-.reservation-close {
-  align-self: flex-end;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  font-size: 16px;
-}
-
-/* Animation */
+/* ANIMATION */
 @keyframes scaleIn {
-  from { transform: scale(0.95); opacity: 0 }
-  to { transform: scale(1); opacity: 1 }
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }

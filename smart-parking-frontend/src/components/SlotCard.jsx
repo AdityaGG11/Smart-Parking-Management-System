@@ -9,6 +9,9 @@ const SlotCard = ({ slot, onClick }) => {
         isAvailable ? "slot-available" : "slot-occupied"
       }`}
       onClick={isAvailable ? () => onClick(slot) : undefined}
+      style={{
+        cursor: isAvailable ? "pointer" : "not-allowed",
+      }}
     >
       <div className="slot-id">#{slot.id}</div>
       <div className="slot-status">

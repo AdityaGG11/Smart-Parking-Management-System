@@ -7,11 +7,35 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
+  const validate = () => {
+    if (!name.trim()) return "Name is required";
+
+    if (!email.includes("@") || !email.includes(".")) {
+      return "Enter a valid email";
+    }
+
+    if (password.length < 6) {
+      return "Password must be at least 6 characters";
+    }
+
+    return "";
+  };
+
   const handleRegister = async () => {
     try {
+      const validationError = validate();
+
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+
+      setError("");
+
       const res = await API.post("/users/register", {
         name,
         email,
@@ -29,12 +53,14 @@ export default function Register() {
     } catch (err) {
       console.error("REGISTER ERROR:", err.response?.data || err.message);
 
+      const message =
+        err.response?.data?.message || "Registration failed";
+
+      setError(message);
+
       window.dispatchEvent(
         new CustomEvent("toast", {
-          detail: {
-            message: err.response?.data?.message || "Registration failed",
-            type: "error",
-          },
+          detail: { message, type: "error" },
         })
       );
     }
@@ -71,6 +97,9 @@ export default function Register() {
         onChange={(e) => setPassword(e.target.value)}
       />
 
+      {/* ✅ INLINE ERROR */}
+      {error && <div style={styles.error}>{error}</div>}
+
       <button style={styles.button} onClick={handleRegister}>
         Register
       </button>
@@ -83,20 +112,25 @@ const styles = {
     width: "100%",
     padding: "10px",
     marginBottom: "10px",
-    borderRadius: "5px",
-    border: "1px solid #ccc",
+    borderRadius: "6px",
+    border: "1px solid #cbd5e1",
   },
   button: {
     width: "100%",
     padding: "10px",
-    backgroundColor: "#28a745",
+    backgroundColor: "#16a34a",
     color: "#fff",
     border: "none",
-    borderRadius: "5px",
+    borderRadius: "8px",
     cursor: "pointer",
   },
+  error: {
+    color: "#dc2626",
+    fontSize: "14px",
+    marginBottom: "10px",
+  },
   link: {
-    color: "#007bff",
+    color: "#2563eb",
     textDecoration: "none",
     fontWeight: "bold",
   },
