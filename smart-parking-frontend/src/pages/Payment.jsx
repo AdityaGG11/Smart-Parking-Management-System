@@ -39,7 +39,7 @@ const Payment = () => {
 
     } catch (err) {
       console.error(err);
-      setMessage(err.response?.data?.message || "Payment Failed");
+      setMessage(err.response?.data?.error || "Payment Failed");
     } finally {
       setLoading(false);
     }

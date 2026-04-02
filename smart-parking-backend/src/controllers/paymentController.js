@@ -20,7 +20,7 @@ exports.payReservation = async (req, res) => {
     // 🔴 Lock reservation
     const [reservationRows] = await connection.query(
       "SELECT * FROM Reservation WHERE id = ? FOR UPDATE",
-      [reservation_id]
+      [reservation_id],
     );
 
     if (reservationRows.length === 0) {
@@ -38,7 +38,7 @@ exports.payReservation = async (req, res) => {
     // 🔴 Prevent duplicate payment (with lock)
     const [existingPayment] = await connection.query(
       "SELECT * FROM Payment WHERE reservation_id = ? FOR UPDATE",
-      [reservation_id]
+      [reservation_id],
     );
 
     if (existingPayment.length > 0) {
@@ -50,17 +50,17 @@ exports.payReservation = async (req, res) => {
 
     await connection.query(
       "INSERT INTO Payment (reservation_id, amount, status, transaction_id) VALUES (?, ?, ?, ?)",
-      [reservation_id, amount, "paid", transaction_id]
+      [reservation_id, amount, "paid", transaction_id],
     );
 
     await connection.commit();
 
     res.status(200).json({
+      success: true,
       message: "Payment successful",
       transaction_id,
       amount,
     });
-
   } catch (error) {
     await connection.rollback();
     res.status(400).json({ error: error.message });

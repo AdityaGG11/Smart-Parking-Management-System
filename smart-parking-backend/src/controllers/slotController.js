@@ -1,11 +1,8 @@
 const db = require('../config/db');
 
-
 // ================= GET SLOTS (DATE-BASED) =================
 const getAllSlots = async (req, res) => {
     const { date } = req.query;
-
-    console.log("🔥 SLOT API HIT with date:", date);
 
     try {
         if (!date) {
@@ -20,13 +17,27 @@ const getAllSlots = async (req, res) => {
         try {
             const [slots] = await connection.execute(
                 `
-                SELECT * FROM ParkingSlot ps
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM Reservation r
-                    WHERE r.slot_id = ps.id
-                    AND r.start_date <= ?
-                    AND r.end_date >= ?
-                )
+                SELECT 
+                    ps.id,
+                    CASE 
+                        WHEN EXISTS (
+                            SELECT 1 FROM Reservation r
+                            LEFT JOIN Payment p ON r.id = p.reservation_id
+                            WHERE r.slot_id = ps.id
+                            AND r.start_date <= ?
+                            AND r.end_date >= ?
+                            AND (
+                                p.status = 'paid'
+                                OR (
+                                    (p.status IS NULL OR p.status = 'pending')
+                                    AND r.created_at >= NOW() - INTERVAL 48 HOUR
+                                )
+                            )
+                        )
+                        THEN 'occupied'
+                        ELSE 'available'
+                    END AS status
+                FROM ParkingSlot ps
                 `,
                 [date, date]
             );
