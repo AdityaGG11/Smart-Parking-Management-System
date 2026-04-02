@@ -13,8 +13,6 @@ const MyReservations = () => {
     try {
       const res = await API.get("/reservations");
 
-      console.log("API RESPONSE:", res.data);
-
       const userReservations = res.data.filter(
         (r) => r.user_id === user.id
       );
@@ -44,7 +42,6 @@ const MyReservations = () => {
     fetchReservations();
   }, []);
 
-  // ✅ NEW: Filter logic
   const queryParams = new URLSearchParams(location.search);
   const filter = queryParams.get("filter");
 
@@ -57,74 +54,133 @@ const MyReservations = () => {
         })
       : reservations;
 
+  const getStatusStyle = (status) => {
+    if (status === "paid") {
+      return { backgroundColor: "#2ecc71" }; // green
+    }
+    return { backgroundColor: "#f1c40f", color: "#000" }; // yellow
+  };
+
   return (
     <div>
-      <h2>
+      <h2 style={{ marginBottom: "20px" }}>
         {filter === "pending" ? "Pending Reservations" : "My Reservations"}
       </h2>
 
       {filteredReservations.length === 0 ? (
         <p>No reservations found</p>
       ) : (
-        filteredReservations.map((r) => {
-          const reservationId = r.id || r.reservation?.id;
-          const slotId = r.slot_id || r.reservation?.slot_id;
+        <div style={styles.container}>
+          {filteredReservations.map((r) => {
+            const reservationId = r.id || r.reservation?.id;
+            const slotId = r.slot_id || r.reservation?.slot_id;
 
-          const status =
-            r.payment_status || r.payment?.status || "pending";
+            const status =
+              r.payment_status || r.payment?.status || "pending";
 
-          return (
-            <div key={reservationId} style={styles.card}>
-              <p><strong>Reservation ID:</strong> {reservationId}</p>
-              <p><strong>Slot ID:</strong> {slotId}</p>
-              <p><strong>Status:</strong> {status}</p>
+            return (
+              <div key={reservationId} style={styles.card}>
+                
+                {/* Top Section */}
+                <div style={styles.header}>
+                  <h3 style={styles.title}>Slot #{slotId}</h3>
+                  <span style={{ ...styles.badge, ...getStatusStyle(status) }}>
+                    {status.toUpperCase()}
+                  </span>
+                </div>
 
-              <button
-                onClick={() => handleCancel(reservationId)}
-                disabled={status === "paid"}
-                style={{
-                  ...styles.button,
-                  backgroundColor:
-                    status === "paid" ? "#ccc" : "#ff4d4d",
-                  cursor: status === "paid" ? "not-allowed" : "pointer",
-                }}
-              >
-                {status === "paid" ? "Paid" : "Cancel"}
-              </button>
+                {/* Info Section */}
+                <div style={styles.info}>
+                  <p><strong>Reservation ID:</strong> {reservationId}</p>
+                </div>
 
-              {status === "pending" && (
-                <button
-                  onClick={() => handlePayNow(reservationId)}
-                  style={{
-                    ...styles.button,
-                    backgroundColor: "#4CAF50",
-                    marginLeft: "10px",
-                  }}
-                >
-                  Pay Now
-                </button>
-              )}
-            </div>
-          );
-        })
+                {/* Actions */}
+                <div style={styles.actions}>
+                  <button
+                    onClick={() => handleCancel(reservationId)}
+                    disabled={status === "paid"}
+                    style={{
+                      ...styles.cancelBtn,
+                      backgroundColor:
+                        status === "paid" ? "#ccc" : "#e74c3c",
+                      cursor:
+                        status === "paid" ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    {status === "paid" ? "Paid" : "Cancel"}
+                  </button>
+
+                  {status === "pending" && (
+                    <button
+                      onClick={() => handlePayNow(reservationId)}
+                      style={styles.payBtn}
+                    >
+                      Pay Now
+                    </button>
+                  )}
+                </div>
+
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
 };
 
 const styles = {
-  card: {
-    border: "1px solid #ccc",
-    padding: "10px",
-    margin: "10px 0",
-    borderRadius: "5px",
+  container: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "15px",
   },
-  button: {
-    marginTop: "10px",
-    padding: "6px 12px",
+  card: {
+    borderRadius: "10px",
+    padding: "15px",
+    boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
+    backgroundColor: "#fff",
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "10px",
+  },
+  title: {
+    margin: 0,
+  },
+  badge: {
+    padding: "5px 10px",
+    borderRadius: "20px",
+    fontSize: "12px",
+    fontWeight: "bold",
+    color: "#fff",
+  },
+  info: {
+    marginBottom: "10px",
+    fontSize: "14px",
+  },
+  actions: {
+    display: "flex",
+    gap: "10px",
+  },
+  cancelBtn: {
+    flex: 1,
     border: "none",
     color: "#fff",
-    borderRadius: "4px",
+    padding: "8px",
+    borderRadius: "6px",
+  },
+  payBtn: {
+    flex: 1,
+    border: "none",
+    backgroundColor: "#2ecc71",
+    color: "#fff",
+    padding: "8px",
+    borderRadius: "6px",
+    cursor: "pointer",
+    fontWeight: "bold",
   },
 };
 

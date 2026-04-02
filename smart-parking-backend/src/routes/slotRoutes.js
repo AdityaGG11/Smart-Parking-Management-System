@@ -8,12 +8,19 @@ const {
     updateSlotStatus
 } = require('../controllers/slotController');
 
-// Public routes
+// ================= PUBLIC =================
+
+// ✅ Updated: now requires ?date=
 router.get('/', getAllSlots);
+
+// legacy (non-authoritative)
 router.patch('/:slot_id/toggle', toggleSlotStatus);
 
-// Admin routes
+
+// ================= ADMIN =================
 router.post('/admin', addSlot);
+
+// non-authoritative updates
 router.patch('/admin/:slot_id', updateSlotStatus);
 router.patch('/admin/:slot_id/toggle', toggleSlotStatus);
 

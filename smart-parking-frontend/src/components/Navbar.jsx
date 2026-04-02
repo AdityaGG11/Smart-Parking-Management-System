@@ -1,28 +1,72 @@
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const user = JSON.parse(localStorage.getItem("user"));
 
   const handleLogout = () => {
     localStorage.removeItem("user");
     navigate("/");
   };
 
+  const isActive = (path) => {
+    return location.pathname === path;
+  };
+
   return (
     <div style={styles.navbar}>
+      
+      {/* LEFT: BRAND */}
       <div style={styles.left}>
         <h3 style={{ margin: 0 }}>Smart Parking</h3>
       </div>
 
+      {/* CENTER: NAV LINKS */}
       <div style={styles.center}>
-        <Link to="/dashboard" style={styles.link}>Slots</Link>
-        <Link to="/my-reservations" style={styles.link}>My Reservations</Link>
-        <Link to="/my-reservations?filter=pending" style={styles.link}>
+        <Link
+          to="/dashboard"
+          style={{
+            ...styles.link,
+            ...(isActive("/dashboard") && styles.activeLink),
+          }}
+        >
+          Slots
+        </Link>
+
+        <Link
+          to="/my-reservations"
+          style={{
+            ...styles.link,
+            ...(isActive("/my-reservations") &&
+              !location.search &&
+              styles.activeLink),
+          }}
+        >
+          My Reservations
+        </Link>
+
+        <Link
+          to="/my-reservations?filter=pending"
+          style={{
+            ...styles.link,
+            ...(location.search.includes("filter=pending") &&
+              styles.activeLink),
+          }}
+        >
           Pending
         </Link>
       </div>
 
+      {/* RIGHT: USER + LOGOUT */}
       <div style={styles.right}>
+        {user && (
+          <span style={styles.user}>
+            {user.name}
+          </span>
+        )}
+
         <button onClick={handleLogout} style={styles.logout}>
           Logout
         </button>
@@ -36,28 +80,43 @@ const styles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "10px 20px",
-    backgroundColor: "#222",
+    padding: "12px 25px",
+    backgroundColor: "#1e1e1e",
     color: "#fff",
   },
   left: {},
   center: {
     display: "flex",
-    gap: "20px",
+    gap: "25px",
   },
-  right: {},
+  right: {
+    display: "flex",
+    alignItems: "center",
+    gap: "15px",
+  },
   link: {
-    color: "#fff",
+    color: "#bbb",
     textDecoration: "none",
-    fontWeight: "bold",
+    fontWeight: "500",
+    paddingBottom: "4px",
+    transition: "all 0.2s",
+  },
+  activeLink: {
+    color: "#fff",
+    borderBottom: "2px solid #4CAF50",
+  },
+  user: {
+    fontSize: "14px",
+    color: "#ccc",
   },
   logout: {
     padding: "6px 12px",
-    backgroundColor: "#ff4d4d",
+    backgroundColor: "#e74c3c",
     border: "none",
     color: "#fff",
-    borderRadius: "4px",
+    borderRadius: "5px",
     cursor: "pointer",
+    fontWeight: "bold",
   },
 };
 

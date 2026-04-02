@@ -3,7 +3,7 @@ const db = require("../config/db");
 const PRICE_MAP = {
   two_wheeler: 100,
   four_wheeler: 200,
-  heavy: 550
+  heavy: 550,
 };
 
 exports.payReservation = async (req, res) => {
@@ -17,7 +17,7 @@ exports.payReservation = async (req, res) => {
 
     await connection.beginTransaction();
 
-    // Lock reservation
+    // 🔴 Lock reservation
     const [reservationRows] = await connection.query(
       "SELECT * FROM Reservation WHERE id = ? FOR UPDATE",
       [reservation_id]
@@ -30,11 +30,14 @@ exports.payReservation = async (req, res) => {
     const reservation = reservationRows[0];
 
     const vehicleType = reservation.vehicle_type || "four_wheeler";
-    const amount = PRICE_MAP[vehicleType];
+    const basePrice = PRICE_MAP[vehicleType];
+    const totalDays = reservation.total_days || 1;
 
-    // Prevent duplicate payment
+    const amount = basePrice * totalDays;
+
+    // 🔴 Prevent duplicate payment (with lock)
     const [existingPayment] = await connection.query(
-      "SELECT * FROM Payment WHERE reservation_id = ?",
+      "SELECT * FROM Payment WHERE reservation_id = ? FOR UPDATE",
       [reservation_id]
     );
 
@@ -42,7 +45,8 @@ exports.payReservation = async (req, res) => {
       throw new Error("Payment already exists");
     }
 
-    const transaction_id = "TXN_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+    const transaction_id =
+      "TXN_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 
     await connection.query(
       "INSERT INTO Payment (reservation_id, amount, status, transaction_id) VALUES (?, ?, ?, ?)",
@@ -54,7 +58,7 @@ exports.payReservation = async (req, res) => {
     res.status(200).json({
       message: "Payment successful",
       transaction_id,
-      amount
+      amount,
     });
 
   } catch (error) {

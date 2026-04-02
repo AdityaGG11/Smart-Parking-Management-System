@@ -2,10 +2,13 @@ const db = require("../config/db");
 
 // ================= CREATE RESERVATION =================
 exports.createReservation = async (req, res) => {
-  const { user_id, slot_id, vehicle_type } = req.body;
+  const { user_id, slot_id, vehicle_type, start_date, total_days } = req.body;
 
-  if (!user_id || !slot_id || !vehicle_type) {
-    return res.status(400).json({ message: "user_id, slot_id and vehicle_type are required" });
+  if (!user_id || !slot_id || !vehicle_type || !start_date || !total_days) {
+    return res.status(400).json({
+      message:
+        "user_id, slot_id, vehicle_type, start_date, total_days are required",
+    });
   }
 
   const connection = await db.getConnection();
@@ -13,43 +16,51 @@ exports.createReservation = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // Lock slot
-    const [slotRows] = await connection.query(
-      "SELECT * FROM ParkingSlot WHERE id = ? FOR UPDATE",
-      [slot_id]
+    // 🔴 Calculate end_date safely
+    const start = new Date(start_date);
+    const end = new Date(start);
+    end.setDate(start.getDate() + Number(total_days) - 1);
+    const end_date = end.toISOString().split("T")[0];
+
+    // 🔴 CRITICAL: Lock conflicting rows (prevents race condition)
+    const [conflict] = await connection.query(
+      `SELECT id FROM Reservation
+       WHERE slot_id = ?
+       AND (start_date <= ? AND end_date >= ?)
+       FOR UPDATE`,
+      [slot_id, end_date, start_date],
     );
 
-    if (slotRows.length === 0) {
+    if (conflict.length > 0) {
       await connection.rollback();
-      return res.status(404).json({ message: "Slot not found" });
+      return res.status(400).json({
+        message: "Slot already booked for selected dates",
+      });
     }
 
-    const slot = slotRows[0];
-
-    if (slot.status === "occupied") {
-      await connection.rollback();
-      return res.status(400).json({ message: "Slot already booked" });
-    }
-
-    // Create reservation
+    // 🔴 Insert reservation
     const [reservationResult] = await connection.query(
-      "INSERT INTO Reservation (user_id, slot_id, vehicle_type) VALUES (?, ?, ?)",
-      [user_id, slot_id, vehicle_type]
-    );
-
-    // Update slot
-    await connection.query(
-      "UPDATE ParkingSlot SET status = 'occupied' WHERE id = ?",
-      [slot_id]
+      `INSERT INTO Reservation 
+      (user_id, slot_id, vehicle_type, start_date, end_date, total_days)
+      VALUES (?, ?, ?, ?, ?, ?)`,
+      [user_id, slot_id, vehicle_type, start_date, end_date, total_days],
     );
 
     await connection.commit();
 
     res.status(201).json({
+      success: true,
       message: "Reservation successful",
-      reservation_id: reservationResult.insertId,
+      reservation: {
+        id: reservationResult.insertId,
+        user_id,
+        slot_id,
+        vehicle_type,
+        start_date,
+        end_date,
+        total_days,
+      },
     });
-
   } catch (error) {
     await connection.rollback();
     console.error(error);
@@ -63,19 +74,14 @@ exports.createReservation = async (req, res) => {
 exports.cancelReservation = async (req, res) => {
   const { reservation_id } = req.params;
 
-  if (!reservation_id) {
-    return res.status(400).json({ message: "reservation_id is required" });
-  }
-
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    // Lock reservation
     const [rows] = await connection.query(
       "SELECT * FROM Reservation WHERE id = ? FOR UPDATE",
-      [reservation_id]
+      [reservation_id],
     );
 
     if (rows.length === 0) {
@@ -83,35 +89,27 @@ exports.cancelReservation = async (req, res) => {
       return res.status(404).json({ message: "Reservation not found" });
     }
 
-    const reservation = rows[0];
-
-    // Check if paid
+    // 🔴 Prevent cancel if paid
     const [payment] = await connection.query(
       "SELECT * FROM Payment WHERE reservation_id = ? AND status = 'paid' FOR UPDATE",
-      [reservation_id]
+      [reservation_id],
     );
 
     if (payment.length > 0) {
       await connection.rollback();
-      return res.status(400).json({ message: "Cannot cancel a paid reservation" });
+      return res.status(400).json({
+        message: "Cannot cancel a paid reservation",
+      });
     }
 
-    // Delete reservation
-    await connection.query(
-      "DELETE FROM Reservation WHERE id = ?",
-      [reservation_id]
-    );
-
-    // Update slot
-    await connection.query(
-      "UPDATE ParkingSlot SET status = 'available' WHERE id = ?",
-      [reservation.slot_id]
-    );
+    // 🔴 Only delete reservation (NO slot update anymore)
+    await connection.query("DELETE FROM Reservation WHERE id = ?", [
+      reservation_id,
+    ]);
 
     await connection.commit();
 
     res.json({ message: "Reservation cancelled successfully" });
-
   } catch (error) {
     await connection.rollback();
     console.error(error);
@@ -130,18 +128,18 @@ exports.getAllReservations = async (req, res) => {
         r.user_id,
         r.slot_id,
         r.vehicle_type,
-        ps.status AS slot_status,
+        r.start_date,
+        r.end_date,
+        r.total_days,
         p.status AS payment_status,
         p.amount,
         p.transaction_id,
         p.created_at
       FROM Reservation r
-      JOIN ParkingSlot ps ON r.slot_id = ps.id
       LEFT JOIN Payment p ON r.id = p.reservation_id
     `);
 
     res.json(rows);
-
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server error" });

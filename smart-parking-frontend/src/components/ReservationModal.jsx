@@ -28,7 +28,6 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
         throw new Error("Reservation failed");
       }
 
-      // Refresh slots UI
       refreshSlots();
 
       if (payNow) {
@@ -39,7 +38,6 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
         alert("Reservation saved. You can pay later.");
         onClose();
       }
-
     } catch (err) {
       console.error("ERROR:", err.response?.data || err.message);
       alert(err.response?.data?.message || "Reservation failed");
@@ -49,35 +47,44 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
   return (
     <div style={styles.overlay}>
       <div style={styles.modal}>
-        <h3>Reserve Slot #{slot.id}</h3>
+        
+        {/* Close Button */}
+        <button onClick={onClose} style={styles.closeTop}>✕</button>
 
-        {/* Vehicle Type */}
-        <div style={styles.field}>
-          <label>Vehicle Type:</label>
-          <select
-            value={vehicleType}
-            onChange={(e) => setVehicleType(e.target.value)}
-            style={styles.input}
-          >
-            <option value="two_wheeler">Two Wheeler (₹100)</option>
-            <option value="four_wheeler">Four Wheeler (₹200)</option>
-            <option value="heavy">Heavy Vehicle (₹550)</option>
-          </select>
+        {/* Header */}
+        <h2 style={styles.title}>Reserve Slot #{slot.id}</h2>
+
+        {/* Form Section */}
+        <div style={styles.formSection}>
+          
+          {/* Vehicle Type */}
+          <div style={styles.field}>
+            <label style={styles.label}>Vehicle Type</label>
+            <select
+              value={vehicleType}
+              onChange={(e) => setVehicleType(e.target.value)}
+              style={styles.input}
+            >
+              <option value="two_wheeler">Two Wheeler (₹100)</option>
+              <option value="four_wheeler">Four Wheeler (₹200)</option>
+              <option value="heavy">Heavy Vehicle (₹550)</option>
+            </select>
+          </div>
+
+          {/* Days */}
+          <div style={styles.field}>
+            <label style={styles.label}>Number of Days</label>
+            <input
+              type="number"
+              min="1"
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+              style={styles.input}
+            />
+          </div>
         </div>
 
-        {/* Days (UI only for now) */}
-        <div style={styles.field}>
-          <label>Number of Days:</label>
-          <input
-            type="number"
-            min="1"
-            value={days}
-            onChange={(e) => setDays(e.target.value)}
-            style={styles.input}
-          />
-        </div>
-
-        {/* Actions */}
+        {/* Action Section */}
         <div style={styles.actions}>
           <button
             style={styles.payNow}
@@ -93,10 +100,6 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
             Pay Later
           </button>
         </div>
-
-        <button onClick={onClose} style={styles.close}>
-          Close
-        </button>
       </div>
     </div>
   );
@@ -109,59 +112,76 @@ const styles = {
     left: 0,
     width: "100%",
     height: "100%",
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0,0,0,0.6)",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1000,
   },
   modal: {
+    position: "relative",
     backgroundColor: "#fff",
-    padding: "25px",
-    borderRadius: "10px",
-    width: "300px",
+    padding: "30px",
+    borderRadius: "12px",
+    width: "350px",
+    boxShadow: "0 8px 20px rgba(0,0,0,0.3)",
+    animation: "fadeIn 0.2s ease",
+  },
+  closeTop: {
+    position: "absolute",
+    top: "10px",
+    right: "10px",
+    border: "none",
+    background: "transparent",
+    fontSize: "16px",
+    cursor: "pointer",
+  },
+  title: {
+    marginBottom: "20px",
     textAlign: "center",
-    boxShadow: "0 5px 15px rgba(0,0,0,0.3)",
+  },
+  formSection: {
+    marginBottom: "20px",
   },
   field: {
     marginBottom: "15px",
-    textAlign: "left",
+  },
+  label: {
+    fontSize: "14px",
+    fontWeight: "600",
+    marginBottom: "5px",
+    display: "block",
   },
   input: {
     width: "100%",
-    padding: "8px",
-    marginTop: "5px",
-    borderRadius: "5px",
+    padding: "10px",
+    borderRadius: "6px",
     border: "1px solid #ccc",
+    fontSize: "14px",
   },
   actions: {
     display: "flex",
-    justifyContent: "space-between",
-    marginTop: "15px",
+    gap: "10px",
   },
   payNow: {
-    backgroundColor: "#4CAF50",
+    flex: 1,
+    backgroundColor: "#2ecc71",
     color: "#fff",
     border: "none",
-    padding: "8px 12px",
-    borderRadius: "5px",
+    padding: "10px",
+    borderRadius: "6px",
     cursor: "pointer",
+    fontWeight: "bold",
   },
   payLater: {
-    backgroundColor: "#ff9800",
+    flex: 1,
+    backgroundColor: "#f39c12",
     color: "#fff",
     border: "none",
-    padding: "8px 12px",
-    borderRadius: "5px",
+    padding: "10px",
+    borderRadius: "6px",
     cursor: "pointer",
-  },
-  close: {
-    marginTop: "15px",
-    backgroundColor: "#ccc",
-    border: "none",
-    padding: "6px 10px",
-    borderRadius: "5px",
-    cursor: "pointer",
+    fontWeight: "bold",
   },
 };
 

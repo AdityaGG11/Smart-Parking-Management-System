@@ -26,21 +26,32 @@ export default function Dashboard() {
     fetchSlots();
   }, []);
 
-  // ✅ Open modal
   const handleSlotClick = (slot) => {
     if (slot.status === "occupied") return;
-
     setSelectedSlot(slot);
   };
 
-  // ✅ Close modal
   const closeModal = () => {
     setSelectedSlot(null);
   };
 
   return (
     <div>
-      <h2 style={{ marginBottom: "20px" }}>Available Parking Slots</h2>
+      <h2 style={{ marginBottom: "10px" }}>
+        Available Parking Slots
+      </h2>
+
+      {/* ✅ LEGEND */}
+      <div style={styles.legend}>
+        <div style={styles.legendItem}>
+          <span style={{ ...styles.colorBox, background: "#4CAF50" }}></span>
+          Available
+        </div>
+        <div style={styles.legendItem}>
+          <span style={{ ...styles.colorBox, background: "#e74c3c" }}></span>
+          Occupied
+        </div>
+      </div>
 
       <div style={styles.grid}>
         {slots.map((slot) => (
@@ -52,14 +63,13 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* ✅ Modal */}
       {selectedSlot && (
-  <ReservationModal
-    slot={selectedSlot}
-    onClose={closeModal}
-    refreshSlots={fetchSlots}
-  />
-)}
+        <ReservationModal
+          slot={selectedSlot}
+          onClose={closeModal}
+          refreshSlots={fetchSlots}
+        />
+      )}
     </div>
   );
 }
@@ -69,5 +79,22 @@ const styles = {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
     gap: "15px",
+  },
+  legend: {
+    display: "flex",
+    gap: "20px",
+    marginBottom: "15px",
+    alignItems: "center",
+  },
+  legendItem: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    fontSize: "14px",
+  },
+  colorBox: {
+    width: "15px",
+    height: "15px",
+    borderRadius: "3px",
   },
 };
