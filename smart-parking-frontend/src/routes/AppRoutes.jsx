@@ -3,10 +3,11 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 import Dashboard from "../pages/Dashboard";
-import Reservation from "../pages/Reservation";
 import Payment from "../pages/Payment";
 import MyReservations from "../pages/MyReservations";
 import Navbar from "../components/Navbar";
+
+// ❌ REMOVED: import Reservation
 
 const Layout = ({ children }) => (
   <>

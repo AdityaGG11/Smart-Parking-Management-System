@@ -2,14 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../api/axios";
 
-const ReservationModal = ({ slot, onClose, refreshSlots }) => {
+const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
   const [vehicleType, setVehicleType] = useState("four_wheeler");
   const [days, setDays] = useState(1);
+  const [startDate, setStartDate] = useState(selectedDate || "");
   const navigate = useNavigate();
 
   const handleReserve = async (payNow) => {
     try {
-      const user = JSON.parse(localStorage.getItem("user"));
+      const user = JSON.parse(localStorage.getItem("user") || "null");
 
       if (!user || !user.id) {
         alert("User not logged in");
@@ -20,6 +21,8 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
         user_id: user.id,
         slot_id: slot.id,
         vehicle_type: vehicleType,
+        start_date: startDate,
+        total_days: Number(days),
       });
 
       const reservation_id = res.data.reservation_id;
@@ -48,16 +51,12 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
     <div style={styles.overlay}>
       <div style={styles.modal}>
         
-        {/* Close Button */}
         <button onClick={onClose} style={styles.closeTop}>✕</button>
 
-        {/* Header */}
         <h2 style={styles.title}>Reserve Slot #{slot.id}</h2>
 
-        {/* Form Section */}
         <div style={styles.formSection}>
           
-          {/* Vehicle Type */}
           <div style={styles.field}>
             <label style={styles.label}>Vehicle Type</label>
             <select
@@ -65,13 +64,22 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
               onChange={(e) => setVehicleType(e.target.value)}
               style={styles.input}
             >
-              <option value="two_wheeler">Two Wheeler (₹100)</option>
-              <option value="four_wheeler">Four Wheeler (₹200)</option>
-              <option value="heavy">Heavy Vehicle (₹550)</option>
+              <option value="two_wheeler">Two Wheeler</option>
+              <option value="four_wheeler">Four Wheeler</option>
+              <option value="heavy">Heavy Vehicle</option>
             </select>
           </div>
 
-          {/* Days */}
+          <div style={styles.field}>
+            <label style={styles.label}>Start Date</label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              style={styles.input}
+            />
+          </div>
+
           <div style={styles.field}>
             <label style={styles.label}>Number of Days</label>
             <input
@@ -84,7 +92,6 @@ const ReservationModal = ({ slot, onClose, refreshSlots }) => {
           </div>
         </div>
 
-        {/* Action Section */}
         <div style={styles.actions}>
           <button
             style={styles.payNow}
@@ -125,7 +132,6 @@ const styles = {
     borderRadius: "12px",
     width: "350px",
     boxShadow: "0 8px 20px rgba(0,0,0,0.3)",
-    animation: "fadeIn 0.2s ease",
   },
   closeTop: {
     position: "absolute",

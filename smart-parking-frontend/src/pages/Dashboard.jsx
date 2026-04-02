@@ -6,10 +6,11 @@ import ReservationModal from "../components/ReservationModal";
 export default function Dashboard() {
   const [slots, setSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [selectedDate, setSelectedDate] = useState("");
 
-  const fetchSlots = async () => {
+  const fetchSlots = async (date) => {
     try {
-      const res = await API.get("/slots");
+      const res = await API.get(`/slots?date=${date}`);
 
       const slotData =
         Array.isArray(res.data)
@@ -22,9 +23,18 @@ export default function Dashboard() {
     }
   };
 
+  // Set today's date
   useEffect(() => {
-    fetchSlots();
+    const today = new Date().toISOString().split("T")[0];
+    setSelectedDate(today);
   }, []);
+
+  // Fetch when date changes
+  useEffect(() => {
+    if (selectedDate) {
+      fetchSlots(selectedDate);
+    }
+  }, [selectedDate]);
 
   const handleSlotClick = (slot) => {
     if (slot.status === "occupied") return;
@@ -41,7 +51,15 @@ export default function Dashboard() {
         Available Parking Slots
       </h2>
 
-      {/* ✅ LEGEND */}
+      {/* ✅ DATE SELECTOR */}
+      <input
+        type="date"
+        value={selectedDate}
+        onChange={(e) => setSelectedDate(e.target.value)}
+        style={{ marginBottom: "15px", padding: "6px" }}
+      />
+
+      {/* LEGEND */}
       <div style={styles.legend}>
         <div style={styles.legendItem}>
           <span style={{ ...styles.colorBox, background: "#4CAF50" }}></span>
@@ -66,8 +84,9 @@ export default function Dashboard() {
       {selectedSlot && (
         <ReservationModal
           slot={selectedSlot}
+          selectedDate={selectedDate}   // ✅ IMPORTANT
           onClose={closeModal}
-          refreshSlots={fetchSlots}
+          refreshSlots={() => fetchSlots(selectedDate)} // ✅ FIXED
         />
       )}
     </div>

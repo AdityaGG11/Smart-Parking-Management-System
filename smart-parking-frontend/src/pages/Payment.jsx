@@ -28,7 +28,6 @@ const Payment = () => {
 
       await API.post("/pay", {
         reservation_id,
-        amount: 100
       });
 
       setMessage("Payment Successful!");
