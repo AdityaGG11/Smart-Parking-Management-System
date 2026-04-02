@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import API from "../api/axios";
 import PaymentModal from "./PaymentModal";
 import Toast from "./Toast";
@@ -18,6 +19,14 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
     four_wheeler: 100,
     heavy: 150,
   };
+
+  // ✅ LOCK BACKGROUND SCROLL
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, []);
 
   const handleReserve = async (payNow) => {
     try {
@@ -74,63 +83,66 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
     }
   };
 
-  return (
-    <div className="reservation-overlay">
-      <div className="reservation-card">
+  const modalContent = (
+    <>
+      {/* OVERLAY */}
+      <div className="reservation-overlay" onClick={onClose}>
+        <div
+          className="reservation-card"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button className="reservation-close" onClick={onClose}>
+            ✕
+          </button>
 
-        <button className="reservation-close" onClick={onClose}>
-          ✕
-        </button>
+          <div className="reservation-title">
+            Reserve Slot #{slot.id}
+          </div>
 
-        <div className="reservation-title">
-          Reserve Slot #{slot.id}
+          <select
+            className="reservation-input"
+            value={vehicleType}
+            onChange={(e) => setVehicleType(e.target.value)}
+          >
+            <option value="two_wheeler">Two Wheeler</option>
+            <option value="four_wheeler">Four Wheeler</option>
+            <option value="heavy">Heavy</option>
+          </select>
+
+          <input
+            className="reservation-input"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+
+          <input
+            className="reservation-input"
+            type="number"
+            min="1"
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          />
+
+          <button
+            className="reservation-btn reservation-btn-primary"
+            onClick={() => handleReserve(true)}
+            disabled={loading}
+          >
+            {loading ? "Processing..." : "Pay Now"}
+          </button>
+
+          <button
+            className="reservation-btn reservation-btn-secondary"
+            onClick={() => handleReserve(false)}
+            disabled={loading}
+          >
+            Pay Later
+          </button>
         </div>
-
-        <select
-          className="reservation-input"
-          value={vehicleType}
-          onChange={(e) => setVehicleType(e.target.value)}
-        >
-          <option value="two_wheeler">Two Wheeler</option>
-          <option value="four_wheeler">Four Wheeler</option>
-          <option value="heavy">Heavy</option>
-        </select>
-
-        <input
-          className="reservation-input"
-          type="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-        />
-
-        <input
-          className="reservation-input"
-          type="number"
-          min="1"
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
-        />
-
-        {/* Primary CTA */}
-        <button
-          className="reservation-btn reservation-btn-primary"
-          onClick={() => handleReserve(true)}
-          disabled={loading}
-        >
-          {loading ? "Processing..." : "Pay Now"}
-        </button>
-
-        {/* Secondary CTA */}
-        <button
-          className="reservation-btn reservation-btn-secondary"
-          onClick={() => handleReserve(false)}
-          disabled={loading}
-        >
-          Pay Later
-        </button>
-
       </div>
 
+      {/* PAYMENT MODAL */}
       {paymentReservationId && (
         <PaymentModal
           reservation_id={paymentReservationId}
@@ -143,6 +155,7 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
         />
       )}
 
+      {/* TOAST */}
       {toast && (
         <Toast
           message={toast.message}
@@ -150,8 +163,11 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
           onClose={() => setToast(null)}
         />
       )}
-    </div>
+    </>
   );
+
+  // ✅ CRITICAL FIX: PORTAL
+  return createPortal(modalContent, document.body);
 };
 
 export default ReservationModal;

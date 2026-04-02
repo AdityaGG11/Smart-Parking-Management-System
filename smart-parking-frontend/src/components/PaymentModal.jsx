@@ -1,10 +1,36 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import API from "../api/axios";
 import "../styles/paymentModal.css";
 
-const PaymentModal = ({ reservation_id, amount, onClose, onSuccess }) => {
+const PaymentModal = ({ reservation_id, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(""); // "", "success", "error"
+  const [amount, setAmount] = useState(null);
+
+  // ✅ LOCK BACKGROUND SCROLL
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, []);
+
+  // 🔥 FETCH AMOUNT FROM BACKEND
+  useEffect(() => {
+    const fetchPaymentDetails = async () => {
+      try {
+        const res = await API.get(`/payment/${reservation_id}`);
+        setAmount(res.data.amount);
+      } catch (err) {
+        console.error("Failed to fetch payment details", err);
+        setStatus("error");
+      }
+    };
+
+    if (reservation_id) {
+      fetchPaymentDetails();
+    }
+  }, [reservation_id]);
 
   const handlePayment = async () => {
     try {
@@ -16,7 +42,7 @@ const PaymentModal = ({ reservation_id, amount, onClose, onSuccess }) => {
       // Simulated delay
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
-      await API.post("/pay", { reservation_id });
+      await API.post("/payment/pay", { reservation_id });
 
       setStatus("success");
 
@@ -33,25 +59,28 @@ const PaymentModal = ({ reservation_id, amount, onClose, onSuccess }) => {
     }
   };
 
-  return (
-    <div className="payment-overlay">
-      <div className="payment-card">
+  // ❗ Defensive rendering
+  if (!reservation_id) return null;
 
+  return (
+    <div className="payment-overlay" onClick={onClose}>
+      <div
+        className="payment-card"
+        onClick={(e) => e.stopPropagation()} // ✅ isolate modal
+      >
         <div className="payment-title">Complete Payment</div>
 
         <div>Reservation ID: {reservation_id}</div>
 
-        {/* ✅ CRITICAL FIX */}
         <div className="payment-amount">
-          ₹{amount}
+          {amount !== null ? `₹${amount}` : "Loading amount..."}
         </div>
 
-        {/* Button */}
         {status !== "success" && (
           <button
             className="payment-btn payment-btn-primary"
             onClick={handlePayment}
-            disabled={loading}
+            disabled={loading || amount === null}
           >
             {loading ? "Processing Payment..." : "Pay Now"}
           </button>
@@ -66,20 +95,19 @@ const PaymentModal = ({ reservation_id, amount, onClose, onSuccess }) => {
         </button>
 
         {/* Status Messages */}
-        {loading && <div className="loader">Processing payment...</div>}
+        {loading && <div className="payment-status">Processing payment...</div>}
 
         {status === "success" && (
-          <div className="loader" style={{ color: "green" }}>
+          <div className="payment-status success">
             Payment Successful ✔
           </div>
         )}
 
         {status === "error" && (
-          <div className="loader" style={{ color: "red" }}>
+          <div className="payment-status error">
             Payment Failed ❌
           </div>
         )}
-
       </div>
     </div>
   );

@@ -18,11 +18,25 @@ export default function Register() {
         password,
       });
 
-      alert(res.data.message);
+      window.dispatchEvent(
+        new CustomEvent("toast", {
+          detail: { message: res.data.message, type: "success" },
+        })
+      );
+
       navigate("/");
+
     } catch (err) {
       console.error("REGISTER ERROR:", err.response?.data || err.message);
-      alert(err.response?.data?.message || "Registration failed");
+
+      window.dispatchEvent(
+        new CustomEvent("toast", {
+          detail: {
+            message: err.response?.data?.message || "Registration failed",
+            type: "error",
+          },
+        })
+      );
     }
   };
 

@@ -34,13 +34,11 @@ export default function Dashboard() {
     }
   };
 
-  // Set today's date
   useEffect(() => {
     const today = new Date().toISOString().split("T")[0];
     setSelectedDate(today);
   }, []);
 
-  // Fetch when date changes
   useEffect(() => {
     if (selectedDate) {
       fetchSlots(selectedDate);
@@ -72,59 +70,63 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="dashboard-container">
+    <>
+      {/* MAIN PAGE */}
+      <div className="dashboard-container">
 
-      {/* HEADER */}
-      <div className="dashboard-header">
-        <div className="dashboard-title">
-          Parking Dashboard
-        </div>
+        <div className="dashboard-header">
+          <div className="dashboard-title">
+            Parking Dashboard
+          </div>
 
-        <input
-          type="date"
-          className="dashboard-date"
-          value={selectedDate}
-          onChange={handleDateChange}
-        />
-      </div>
-
-      {/* LEGEND */}
-      <div className="legend">
-        <div className="legend-item">
-          <span className="legend-box available"></span>
-          Available
-        </div>
-        <div className="legend-item">
-          <span className="legend-box occupied"></span>
-          Occupied
-        </div>
-      </div>
-
-      {/* LOADING */}
-      {loading && <div className="info-text">Loading slots...</div>}
-
-      {/* ERROR */}
-      {error && <div className="error-text">{error}</div>}
-
-      {/* EMPTY */}
-      {!loading && slots.length === 0 && !error && (
-        <div className="info-text">
-          No slots available for selected date.
-        </div>
-      )}
-
-      {/* GRID */}
-      <div className="slot-grid">
-        {slots.map((slot) => (
-          <SlotCard
-            key={slot.id}
-            slot={slot}
-            onClick={handleSlotClick}
+          <input
+            type="date"
+            className="dashboard-date"
+            value={selectedDate}
+            onChange={handleDateChange}
           />
-        ))}
+        </div>
+
+        <div className="legend">
+          <div className="legend-item">
+            <span className="legend-box available"></span>
+            Available
+          </div>
+          <div className="legend-item">
+            <span className="legend-box occupied"></span>
+            Occupied
+          </div>
+        </div>
+
+        {loading && <div className="info-text">Loading slots...</div>}
+        {error && <div className="error-text">{error}</div>}
+
+        {!loading && slots.length === 0 && !error && (
+          <div className="info-text">
+            No slots available for selected date.
+          </div>
+        )}
+
+        <div className="slot-grid">
+          {slots.map((slot) => (
+            <SlotCard
+              key={slot.id}
+              slot={slot}
+              onClick={handleSlotClick}
+            />
+          ))}
+        </div>
+
+        {toast && (
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            onClose={() => setToast(null)}
+          />
+        )}
       </div>
 
-      {/* MODAL */}
+      {/* 🔥 MODAL OUTSIDE LAYOUT */}
       {selectedSlot && (
         <ReservationModal
           slot={selectedSlot}
@@ -133,15 +135,6 @@ export default function Dashboard() {
           refreshSlots={() => fetchSlots(selectedDate)}
         />
       )}
-
-      {/* TOAST */}
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
-    </div>
+    </>
   );
 }

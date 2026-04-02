@@ -15,17 +15,31 @@ export default function Login() {
       const user = res.data.user;
 
       if (!user || !user.id) {
-        console.error("Unexpected response:", res.data);
         throw new Error("User data not received");
       }
 
       localStorage.setItem("user", JSON.stringify(user));
 
-      alert(res.data.message);
+      // ✅ Replace alert
+      window.dispatchEvent(
+        new CustomEvent("toast", {
+          detail: { message: "Login successful", type: "success" },
+        })
+      );
+
       navigate("/dashboard");
+
     } catch (err) {
       console.error("LOGIN ERROR:", err.response?.data || err.message);
-      alert(err.response?.data?.message || "Login failed");
+
+      window.dispatchEvent(
+        new CustomEvent("toast", {
+          detail: {
+            message: err.response?.data?.message || "Login failed",
+            type: "error",
+          },
+        })
+      );
     }
   };
 

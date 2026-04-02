@@ -17,7 +17,10 @@ const paymentRoutes = require("./routes/paymentRoutes");
 app.use('/api/users', userRoutes);
 app.use("/api/reservations", reservationRoutes);
 app.use('/api/slots', slotRoutes);
-app.use("/api", paymentRoutes);
+
+// ✅ FIXED ROUTE
+app.use("/api/payment", paymentRoutes);
+
 // Test route
 app.get('/', (req, res) => {
   res.send('Smart Parking API running');
