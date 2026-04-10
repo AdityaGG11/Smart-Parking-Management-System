@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const cleanupExpiredReservations = require('../utils/cleanupExpiredReservations');
 
 // ================= GET SLOTS (DATE-BASED) =================
 const getAllSlots = async (req, res) => {
@@ -11,6 +12,9 @@ const getAllSlots = async (req, res) => {
                 message: 'Date is required (YYYY-MM-DD)'
             });
         }
+
+        // ================= 🔴 CLEANUP FIRST (CRITICAL) =================
+        await cleanupExpiredReservations();
 
         const connection = await db.getConnection();
 

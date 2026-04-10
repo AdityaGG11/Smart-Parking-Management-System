@@ -14,7 +14,12 @@ const testUser = async (req, res) => {
 // REGISTER API
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    let { name, email, password } = req.body;
+
+    // ================= 🔴 EMAIL NORMALIZATION =================
+    if (email) {
+      email = email.toLowerCase().trim();
+    }
 
     // 1. Required field validation
     if (!name || !email || !password) {
@@ -33,7 +38,7 @@ const registerUser = async (req, res) => {
         .json({ message: "Password must be at least 6 characters" });
     }
 
-    // 4. Duplicate email check
+    // 4. Duplicate email check (NOW NORMALIZED)
     const existingUser = await userModel.getUserByEmail(email);
     if (existingUser.length > 0) {
       return res.status(400).json({ message: "Email already registered" });
@@ -62,14 +67,19 @@ const registerUser = async (req, res) => {
 // LOGIN API
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    let { email, password } = req.body;
+
+    // ================= 🔴 EMAIL NORMALIZATION =================
+    if (email) {
+      email = email.toLowerCase().trim();
+    }
 
     // 1. Validation
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
-    // 2. Check user existence
+    // 2. Check user existence (NOW NORMALIZED)
     const user = await userModel.getUserByEmail(email);
 
     if (user.length === 0) {
@@ -91,8 +101,8 @@ const loginUser = async (req, res) => {
       user: {
         id: existingUser.id,
         name: existingUser.name,
-        email: existingUser.email
-      }
+        email: existingUser.email,
+      },
     });
 
   } catch (error) {

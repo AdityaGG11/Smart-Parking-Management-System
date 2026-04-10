@@ -1,9 +1,8 @@
-// ReservationModal.jsx
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import API from "../api/axios";
 import PaymentModal from "./PaymentModal";
-import Toast from "./Toast";
+import { useToast } from "../context/ToastContext";
 import "../styles/reservationModal.css";
 
 const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
@@ -12,9 +11,9 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
   const [startDate, setStartDate] = useState(selectedDate || "");
   const [loading, setLoading] = useState(false);
   const [paymentReservationId, setPaymentReservationId] = useState(null);
-  const [toast, setToast] = useState(null);
 
-  // ✅ LOCK BACKGROUND SCROLL
+  const { showToast } = useToast();
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
@@ -29,12 +28,12 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
       const user = JSON.parse(localStorage.getItem("user") || "null");
 
       if (!user || !user.id) {
-        setToast({ message: "User not logged in", type: "error" });
+        showToast("User not logged in", "error");
         return;
       }
 
       if (!startDate || days < 1) {
-        setToast({ message: "Invalid input", type: "error" });
+        showToast("Invalid input", "error");
         return;
       }
 
@@ -46,6 +45,7 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
         vehicle_type: vehicleType,
         start_date: startDate,
         total_days: Number(days),
+        payment_option: payNow ? "pay_now" : "pay_later",
       });
 
       const reservation_id = res.data?.reservation_id;
@@ -55,22 +55,25 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
       refreshSlots();
 
       if (payNow) {
-        // ✅ Backend will determine amount — do NOT calculate here
         setPaymentReservationId(reservation_id);
       } else {
-        setToast({
-          message: "Reservation saved. Pay later.",
-          type: "success",
-        });
-        onClose();
+        showToast("Reservation saved. Pay later.", "success");
+
+        // ✅ Close ONLY on success
+        setTimeout(() => {
+          onClose();
+        }, 1500);
       }
 
     } catch (err) {
       console.error(err);
-      setToast({
-        message: err.response?.data?.message || "Reservation failed",
-        type: "error",
-      });
+
+      showToast(
+        err.response?.data?.message || "Reservation failed",
+        "error"
+      );
+
+      // ❌ DO NOT CLOSE MODAL ON ERROR
     } finally {
       setLoading(false);
     }
@@ -78,7 +81,6 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
 
   const modalContent = (
     <>
-      {/* OVERLAY */}
       <div className="reservation-overlay" onClick={onClose}>
         <div
           className="reservation-card"
@@ -113,6 +115,7 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
             className="reservation-input"
             type="number"
             min="1"
+            max="10"
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
           />
@@ -135,7 +138,6 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
         </div>
       </div>
 
-      {/* PAYMENT MODAL */}
       {paymentReservationId && (
         <PaymentModal
           reservation_id={paymentReservationId}
@@ -146,19 +148,9 @@ const ReservationModal = ({ slot, selectedDate, onClose, refreshSlots }) => {
           }}
         />
       )}
-
-      {/* TOAST */}
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
     </>
   );
 
-  // ✅ PORTAL RENDER
   return createPortal(modalContent, document.body);
 };
 

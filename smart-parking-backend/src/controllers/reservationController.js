@@ -1,13 +1,13 @@
 const db = require("../config/db");
+const cleanupExpiredReservations = require("../utils/cleanupExpiredReservations");
 
 // ================= CREATE RESERVATION =================
 exports.createReservation = async (req, res) => {
-  const { user_id, slot_id, vehicle_type, start_date, total_days } = req.body;
+  const { user_id, slot_id, vehicle_type, start_date, total_days, payment_option } = req.body;
 
   if (!user_id || !slot_id || !vehicle_type || !start_date || !total_days) {
     return res.status(400).json({
-      message:
-        "user_id, slot_id, vehicle_type, start_date, total_days are required",
+      message: "user_id, slot_id, vehicle_type, start_date, total_days are required",
     });
   }
 
@@ -16,12 +16,55 @@ exports.createReservation = async (req, res) => {
   try {
     await connection.beginTransaction();
 
+    const now = new Date();
     const start = new Date(start_date);
+
+    // ================= 1. ADVANCE BOOKING LIMIT (2 MONTHS) =================
+    const maxAdvanceDate = new Date();
+    maxAdvanceDate.setMonth(maxAdvanceDate.getMonth() + 2);
+
+    if (start > maxAdvanceDate) {
+      await connection.rollback();
+      return res.status(400).json({
+        message: "Cannot book beyond 2 months from today",
+      });
+    }
+
+    // ================= 2. DURATION CALCULATION =================
+    const totalDaysNum = Number(total_days);
+
+    if (totalDaysNum > 10) {
+      await connection.rollback();
+      return res.status(400).json({
+        message: "Booking cannot exceed 10 days",
+      });
+    }
+
     const end = new Date(start);
-    end.setDate(start.getDate() + Number(total_days) - 1);
+    end.setDate(start.getDate() + totalDaysNum - 1);
     const end_date = end.toISOString().split("T")[0];
 
-    // ✅ FIXED CONFLICT QUERY
+    const calculatedDays =
+      Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+
+    if (calculatedDays !== totalDaysNum) {
+      await connection.rollback();
+      return res.status(400).json({
+        message: "Invalid total_days value",
+      });
+    }
+
+    // ================= 3. PAY LATER RESTRICTION =================
+    const hoursDiff = (start - now) / (1000 * 60 * 60);
+
+    if (payment_option === "pay_later" && hoursDiff < 48) {
+      await connection.rollback();
+      return res.status(400).json({
+        message: "Pay later not allowed within 48 hours of start date",
+      });
+    }
+
+    // ================= 4. CONFLICT CHECK =================
     const [conflict] = await connection.query(
       `SELECT r.id FROM Reservation r
        LEFT JOIN Payment p ON r.id = p.reservation_id
@@ -35,7 +78,7 @@ exports.createReservation = async (req, res) => {
             )
        )
        FOR UPDATE`,
-      [slot_id, end_date, start_date],
+      [slot_id, end_date, start_date]
     );
 
     if (conflict.length > 0) {
@@ -45,11 +88,12 @@ exports.createReservation = async (req, res) => {
       });
     }
 
+    // ================= 5. INSERT =================
     const [reservationResult] = await connection.query(
       `INSERT INTO Reservation 
       (user_id, slot_id, vehicle_type, start_date, end_date, total_days)
       VALUES (?, ?, ?, ?, ?, ?)`,
-      [user_id, slot_id, vehicle_type, start_date, end_date, total_days],
+      [user_id, slot_id, vehicle_type, start_date, end_date, totalDaysNum]
     );
 
     await connection.commit();
@@ -76,10 +120,9 @@ exports.cancelReservation = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // ✅ CORRECT: fetch ONLY this reservation
     const [rows] = await connection.query(
       "SELECT * FROM Reservation WHERE id = ? FOR UPDATE",
-      [reservation_id],
+      [reservation_id]
     );
 
     if (rows.length === 0) {
@@ -87,10 +130,9 @@ exports.cancelReservation = async (req, res) => {
       return res.status(404).json({ message: "Reservation not found" });
     }
 
-    // ✅ Prevent cancel if paid
     const [payment] = await connection.query(
       "SELECT * FROM Payment WHERE reservation_id = ? AND status = 'paid' FOR UPDATE",
-      [reservation_id],
+      [reservation_id]
     );
 
     if (payment.length > 0) {
@@ -119,21 +161,31 @@ exports.cancelReservation = async (req, res) => {
 // ================= GET ALL RESERVATIONS =================
 exports.getAllReservations = async (req, res) => {
   try {
+    await cleanupExpiredReservations();
+
     const [rows] = await db.query(`
       SELECT 
         r.id,
         r.user_id,
         r.slot_id,
         r.vehicle_type,
-        r.start_date,
-        r.end_date,
+        DATE_FORMAT(r.start_date, '%Y-%m-%d') AS start_date,
+        DATE_FORMAT(r.end_date, '%Y-%m-%d') AS end_date,
         r.total_days,
         p.status AS payment_status,
         p.amount,
         p.transaction_id,
-        r.created_at
+        r.created_at,
+
+        -- ✅ ADD THIS
+        CASE 
+          WHEN r.end_date < CURDATE() THEN 'past'
+          ELSE 'upcoming'
+        END AS reservation_type
+
       FROM Reservation r
       LEFT JOIN Payment p ON r.id = p.reservation_id
+
       WHERE 
         p.status = 'paid'
         OR (
