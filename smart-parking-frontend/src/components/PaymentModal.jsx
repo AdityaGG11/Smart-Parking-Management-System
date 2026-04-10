@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import API from "../api/axios";
+import { useToast } from "../context/ToastContext";
 import "../styles/paymentModal.css";
 
 const PaymentModal = ({ reservation_id, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState(""); // "", "success", "error"
+  const [status, setStatus] = useState("");
   const [amount, setAmount] = useState(null);
 
-  // ✅ LOCK BACKGROUND SCROLL
+  const { showToast } = useToast();
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
@@ -15,14 +17,15 @@ const PaymentModal = ({ reservation_id, onClose, onSuccess }) => {
     };
   }, []);
 
-  // 🔥 FETCH AMOUNT FROM BACKEND
+  // ✅ FETCH AMOUNT
   useEffect(() => {
     const fetchPaymentDetails = async () => {
       try {
         const res = await API.get(`/payment/${reservation_id}`);
         setAmount(res.data.amount);
       } catch (err) {
-        console.error("Failed to fetch payment details", err);
+        console.error(err);
+        showToast("Failed to load payment details", "error");
         setStatus("error");
       }
     };
@@ -39,12 +42,17 @@ const PaymentModal = ({ reservation_id, onClose, onSuccess }) => {
       setLoading(true);
       setStatus("");
 
-      // Simulated delay
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      await API.post("/payment/pay", { reservation_id });
+      // 🔴 FIX: SEND AMOUNT ALSO
+      await API.post("/payment/pay", {
+        reservation_id,
+        amount,
+      });
 
       setStatus("success");
+
+      showToast("Payment successful", "success");
 
       setTimeout(() => {
         onSuccess && onSuccess();
@@ -53,20 +61,25 @@ const PaymentModal = ({ reservation_id, onClose, onSuccess }) => {
 
     } catch (err) {
       console.error(err);
+
+      const message =
+        err.response?.data?.message || "Payment failed";
+
+      showToast(message, "error");
+
       setStatus("error");
     } finally {
       setLoading(false);
     }
   };
 
-  // ❗ Defensive rendering
   if (!reservation_id) return null;
 
   return (
     <div className="payment-overlay" onClick={onClose}>
       <div
         className="payment-card"
-        onClick={(e) => e.stopPropagation()} // ✅ isolate modal
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="payment-title">Complete Payment</div>
 
@@ -94,7 +107,6 @@ const PaymentModal = ({ reservation_id, onClose, onSuccess }) => {
           Cancel
         </button>
 
-        {/* Status Messages */}
         {loading && <div className="payment-status">Processing payment...</div>}
 
         {status === "success" && (

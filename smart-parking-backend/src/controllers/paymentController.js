@@ -31,14 +31,8 @@ exports.payReservation = async (req, res) => {
     const reservation = reservationRows[0];
 
     // ================= 🔴 EXPIRY VALIDATION (CRITICAL FIX) =================
-    const now = new Date();
-    const startDate = new Date(reservation.start_date);
-
-    const hoursDiff = (startDate - now) / (1000 * 60 * 60);
-
-    if (hoursDiff < 48) {
-      throw new Error("Reservation expired. Cannot proceed with payment.");
-    }
+    // ✅ NO EXPIRY CHECK HERE
+// Payment should be allowed as long as reservation exists and is valid
 
     // ================= PRICE CALCULATION =================
     const vehicleType = reservation.vehicle_type || "four_wheeler";
